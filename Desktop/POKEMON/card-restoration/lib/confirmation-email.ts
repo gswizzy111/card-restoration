@@ -22,7 +22,13 @@ export async function sendOrderConfirmationEmail(order: ConfirmationOrder): Prom
   const trackingUrl = `${appUrl}/orders/${order.order_number}`;
   const labelUrl = order.shipping_label_url ? (order.id ? labelHref(order.id, true) : order.shipping_label_url) : null;
 
-  const shippingSection = labelUrl
+  // Drop-off appointments (new site): never show the shipping address before approval
+  const shippingSection = (order as Record<string, unknown>).inbound_method === "dropoff_appt"
+    ? `<div style="background:#eff6ff;border:2px solid #93c5fd;border-radius:12px;padding:24px;margin:24px 0">
+        <p style="margin:0 0 6px;font-size:18px;font-weight:900;color:#1e3a8a">Your drop-off request is received</p>
+        <p style="margin:0;color:#1e40af;font-size:14px;line-height:1.6">We'll email you the address once your drop-off time is approved.</p>
+        </div>`
+    : labelUrl
     ? `<div style="background:#eff6ff;border:2px solid #93c5fd;border-radius:12px;padding:24px;margin:24px 0">
         <p style="margin:0 0 6px;font-size:18px;font-weight:900;color:#1e3a8a">📦 Your Prepaid Shipping Label Is Ready</p>
         <p style="margin:0 0 16px;color:#1e40af;font-size:14px;line-height:1.6">

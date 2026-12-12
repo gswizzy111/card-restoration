@@ -23,7 +23,9 @@ export async function POST(request: Request) {
   let query = admin
     .from("orders")
     .select("id, order_number, customer_name, customer_email, inbound_method, shipping_label_url, ship_from_address")
-    .eq("payment_status", "paid");
+    .eq("payment_status", "paid")
+    // Drop-off appointments get their address only after approval (new site)
+    .neq("inbound_method", "dropoff_appt");
 
   if (orderIds && orderIds.length > 0) {
     query = query.in("id", orderIds);
