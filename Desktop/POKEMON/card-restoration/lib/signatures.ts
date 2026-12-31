@@ -66,7 +66,7 @@ export async function signingContext(request: Request, email: string, verified?:
     try {
       const supabase = await createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      emailVerified = !!user?.email_confirmed_at && user.email?.toLowerCase() === email.trim().toLowerCase();
+      emailVerified = !!user?.email_confirmed_at && !user.app_metadata?.email_unproven && user.email?.toLowerCase() === email.trim().toLowerCase();
     } catch {
       emailVerified = false;
     }
