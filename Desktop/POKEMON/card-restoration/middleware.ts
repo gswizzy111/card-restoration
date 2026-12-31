@@ -68,9 +68,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // The new site (thecarddoc1.com) opens accounts without confirming the email
+  // and marks them app_metadata.email_unproven. Orders here are matched by email
+  // alone, so an unproven account gets nothing on this site, pages or API.
+  const isAccountApi = pathname.startsWith("/api/account/") && !pathname.startsWith("/api/account/auth/");
+
   // Account portal — protect all routes except login/signup and password recovery
   if (
-    (pathname === "/account" || pathname.startsWith("/account/")) &&
+    (isAccountApi || pathname === "/account" || pathname.startsWith("/account/")) &&
     !pathname.startsWith("/account/login") &&
     !pathname.startsWith("/account/signup") &&
     !pathname.startsWith("/account/forgot-password") &&
@@ -96,6 +101,13 @@ export async function middleware(request: NextRequest) {
     );
 
     const { data: { user } } = await supabase.auth.getUser();
+    if (user?.app_metadata?.email_unproven) {
+      return isAccountApi
+        ? NextResponse.json({ error: "Please log in at thecarddoc1.com." }, { status: 403 })
+        : NextResponse.redirect("https://thecarddoc1.com/account");
+    }
+    // The API routes answer for themselves when nobody is signed in
+    if (!user && isAccountApi) return response;
     if (!user) {
       const loginUrl = new URL("/account/login", request.url);
       loginUrl.searchParams.set("next", pathname);
@@ -116,6 +128,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/api/admin/:path*",
+    "/api/account/:path*",
     "/admin/:path*",
     "/((?!api|_next/static|_next/image|favicon.ico|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.svg|.*\\.webp).*)",
   ],
